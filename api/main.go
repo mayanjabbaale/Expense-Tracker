@@ -1,10 +1,13 @@
 package main
 
 import (
+	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"time"
 
@@ -59,8 +62,40 @@ func changed(w http.ResponseWriter, res sql.Result, err error) bool {
 	return true
 }
 
+// protect asks for the password and rejects non-JSON writes (blocks cross-site forms).
+func protect(password string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if password != "" {
+			_, given, _ := r.BasicAuth()
+			if subtle.ConstantTimeCompare([]byte(given), []byte(password)) != 1 {
+				w.Header().Set("WWW-Authenticate", `Basic realm="Expenses"`)
+				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				return
+			}
+		}
+		if (r.Method == http.MethodPost || r.Method == http.MethodPut) &&
+			r.Header.Get("Content-Type") != "application/json" {
+			http.Error(w, "expected JSON", http.StatusUnsupportedMediaType)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// open uses Turso when configured, otherwise a local file.
+func open() (*sql.DB, error) {
+	url := os.Getenv("TURSO_DATABASE_URL")
+	if url == "" {
+		if os.Getenv("PORT") != "" {
+			log.Fatal("TURSO_DATABASE_URL is required on a server")
+		}
+		return sql.Open("sqlite", "expenses.db")
+	}
+	return nil, errors.New("Turso support is unavailable: install the github.com/tursodatabase/go-libsql module")
+}
+
 func main() {
-	db, err := sql.Open("sqlite", "expenses.db")
+	db, err := open()
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -145,5 +180,16 @@ func main() {
 		}
 	})
 
-	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+	if dir := os.Getenv("STATIC_DIR"); dir != "" {
+		mux.Handle("GET /", http.FileServer(http.Dir(dir)))
+	}
+
+	addr, password := "127.0.0.1:8080", os.Getenv("APP_PASSWORD")
+	if port := os.Getenv("PORT"); port != "" {
+		if password == "" {
+			log.Fatal("APP_PASSWORD is required on a server")
+		}
+		addr = ":" + port
+	}
+	log.Fatal(http.ListenAndServe(addr, protect(password, mux)))
 }
