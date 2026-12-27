@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	_ "github.com/tursodatabase/libsql-client-go/libsql"
 	_ "modernc.org/sqlite"
 )
 
@@ -91,7 +92,7 @@ func open() (*sql.DB, error) {
 		}
 		return sql.Open("sqlite", "expenses.db")
 	}
-	return nil, errors.New("Turso support is unavailable: install the github.com/tursodatabase/go-libsql module")
+	return sql.Open("libsql", url+"?authToken="+os.Getenv("TURSO_AUTH_TOKEN"))
 }
 
 func main() {
