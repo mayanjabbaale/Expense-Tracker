@@ -8,7 +8,7 @@ type Loan = {
   person: string;
   amount: number;
   paid: number;
-  loaned_on: string;
+  due_on: string;
 };
 
 const money = new Intl.NumberFormat("en-UG", {
@@ -37,7 +37,6 @@ export default function Loans() {
   }, []);
 
   useEffect(() => {
-    setDate(today());
     load().catch(() => setError("Couldn't load loans. Reload to try again."));
   }, [load]);
 
@@ -63,11 +62,12 @@ export default function Loans() {
       direction,
       person,
       amount: Number(amount),
-      loaned_on: date,
+      due_on: date,
     });
     if (ok) {
       setPerson("");
       setAmount("");
+      setDate("");
     }
   }
 
@@ -109,8 +109,11 @@ export default function Loans() {
         <input className={field} type="number" inputMode="numeric" min="1" step="1" required
           aria-label="Amount in UGX" placeholder="Amount (UGX)"
           value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <input className={field} type="date" required aria-label="Date"
-          value={date} onChange={(e) => setDate(e.target.value)} />
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Due
+          <input className={field} type="date" required
+            value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
         <button disabled={busy}
           className="col-span-2 rounded-lg bg-accent py-2 font-medium text-white disabled:opacity-50">
           Add loan
@@ -122,15 +125,29 @@ export default function Loans() {
       <ul className="mt-8 divide-y divide-line">
         {loans.map((l) => {
           const left = l.amount - l.paid;
+          const overdue = left > 0 && l.due_on !== "" && l.due_on < today();
           return (
-            <li key={l.id} className="py-4">
+            <li key={l.id}
+              className={`py-4 ${overdue ? "border-l-4 border-l-red-700 bg-red-50 px-3" : ""}`}>
               <div className="flex justify-between gap-4">
                 <div className="min-w-0">
                   <p className="break-words font-serif text-lg">{l.person}</p>
                   <p className="text-sm text-muted">
                     {l.direction === "lent" ? "You lent" : "You borrowed"}{" "}
-                    {money.format(l.amount)} on {l.loaned_on}
+                    {money.format(l.amount)}
                   </p>
+                  {l.due_on ? (
+                    <p className={`text-sm ${overdue ? "font-medium text-red-700" : "text-muted"}`}>
+                      {overdue ? "Overdue, was due " : "Due "}{l.due_on}
+                    </p>
+                  ) : (
+                    <label className="text-sm text-muted">
+                      Set due date{" "}
+                      <input type="date" disabled={busy}
+                        onBlur={(e) => e.target.value &&
+                          send(`/api/loans/${l.id}/due`, "PUT", { due_on: e.target.value })} />
+                    </label>
+                  )}
                 </div>
                 <p className="shrink-0 font-serif text-xl tabular-nums">
                   {left === 0 ? "Settled" : money.format(left)}

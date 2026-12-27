@@ -16,7 +16,7 @@ type Loan struct {
 	Person    string `json:"person"`
 	Amount    int64  `json:"amount"`
 	Paid      int64  `json:"paid"`
-	LoanedOn  string `json:"loaned_on"`
+	DueOn     string `json:"due_on"`
 }
 
 func validDate(s string) bool {
@@ -43,11 +43,29 @@ func registerLoans(mux *http.ServeMux, db *sql.DB) {
 		}
 	}
 
+	// Adds the due date to an existing table. loaned_on stays, but is no longer shown.
+	_, err := db.Exec(`ALTER TABLE loans ADD COLUMN due_on TEXT NOT NULL DEFAULT ''`)
+	if err != nil && !strings.Contains(err.Error(), "duplicate column") {
+		log.Fatal(err)
+	}
+
+	mux.HandleFunc("PUT /api/loans/{id}/due", func(w http.ResponseWriter, r *http.Request) {
+		var l Loan
+		if err := json.NewDecoder(r.Body).Decode(&l); err != nil || !validDate(l.DueOn) {
+			http.Error(w, "invalid date", http.StatusBadRequest)
+			return
+		}
+		res, err := db.Exec(`UPDATE loans SET due_on = ? WHERE id = ?`, l.DueOn, r.PathValue("id"))
+		if changed(w, res, err) {
+			w.WriteHeader(http.StatusNoContent)
+		}
+	})
+
 	mux.HandleFunc("GET /api/loans", func(w http.ResponseWriter, r *http.Request) {
 		rows, err := db.Query(`SELECT l.id, l.direction, l.person, l.amount,
-			COALESCE(SUM(p.amount), 0), l.loaned_on
+			COALESCE(SUM(p.amount), 0), l.due_on
 			FROM loans l LEFT JOIN loan_payments p ON p.loan_id = l.id
-			GROUP BY l.id ORDER BY l.loaned_on DESC, l.id DESC`)
+			GROUP BY l.id ORDER BY l.due_on = '', l.due_on, l.id`)
 		if err != nil {
 			fail(w, err)
 			return
@@ -56,7 +74,7 @@ func registerLoans(mux *http.ServeMux, db *sql.DB) {
 		list := []Loan{}
 		for rows.Next() {
 			var l Loan
-			if err := rows.Scan(&l.ID, &l.Direction, &l.Person, &l.Amount, &l.Paid, &l.LoanedOn); err != nil {
+			if err := rows.Scan(&l.ID, &l.Direction, &l.Person, &l.Amount, &l.Paid, &l.DueOn); err != nil {
 				fail(w, err)
 				return
 			}
@@ -73,12 +91,12 @@ func registerLoans(mux *http.ServeMux, db *sql.DB) {
 		var l Loan
 		err := json.NewDecoder(r.Body).Decode(&l)
 		if err != nil || (l.Direction != "lent" && l.Direction != "borrowed") ||
-			strings.TrimSpace(l.Person) == "" || l.Amount <= 0 || !validDate(l.LoanedOn) {
+			strings.TrimSpace(l.Person) == "" || l.Amount <= 0 || !validDate(l.DueOn) {
 			http.Error(w, "invalid loan", http.StatusBadRequest)
 			return
 		}
-		_, err = db.Exec(`INSERT INTO loans (direction, person, amount, loaned_on)
-			VALUES (?, ?, ?, ?)`, l.Direction, strings.TrimSpace(l.Person), l.Amount, l.LoanedOn)
+		_, err = db.Exec(`INSERT INTO loans (direction, person, amount, loaned_on, due_on)
+			VALUES (?, ?, ?, date('now'), ?)`, l.Direction, strings.TrimSpace(l.Person), l.Amount, l.DueOn)
 		if err != nil {
 			fail(w, err)
 			return
