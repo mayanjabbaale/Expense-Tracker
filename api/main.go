@@ -180,6 +180,8 @@ func main() {
 		}
 	})
 
+	registerLoans(mux, db)
+
 	if dir := os.Getenv("STATIC_DIR"); dir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(dir)))
 	}
