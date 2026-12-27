@@ -17,3 +17,21 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* iOS date inputs can be wider than their column */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+
+/* Hide the page scrollbar; scrolling still works */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}

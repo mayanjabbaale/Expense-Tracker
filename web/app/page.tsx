@@ -10,7 +10,7 @@ type Expense = {
   spent_on: string;
 };
 
-const CATEGORIES = ["Food", "Transport", "Rent", "Utilities", "Airtime & data", "Other"];
+const CATEGORIES = ["Food", "Transport", "Betting site", "Airtime & data", "Other"];
 
 const COLORS: Record<string, string> = {
   Food: "#a94f33",
@@ -159,15 +159,14 @@ export default function Home() {
       <form onSubmit={save} className="grid grid-cols-2 gap-3">
         <input
           className={field}
-          type="number"
+          type="text"
           inputMode="numeric"
-          min="1"
-          step="1"
+          pattern="0*[1-9][0-9]*"
           required
           aria-label="Amount in UGX"
           placeholder="Amount (UGX)"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
         />
         <select
           className={field}

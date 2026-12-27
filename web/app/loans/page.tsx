@@ -106,9 +106,9 @@ export default function Loans() {
         </select>
         <input className={field} required aria-label="Person or lender" placeholder="Person or lender"
           value={person} onChange={(e) => setPerson(e.target.value)} />
-        <input className={field} type="number" inputMode="numeric" min="1" step="1" required
+        <input className={field} type="text" inputMode="numeric" pattern="0*[1-9][0-9]*" required
           aria-label="Amount in UGX" placeholder="Amount (UGX)"
-          value={amount} onChange={(e) => setAmount(e.target.value)} />
+          value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} />
         <label className="flex items-center gap-2 text-sm text-muted">
           Due
           <input className={field} type="date" required
@@ -155,10 +155,10 @@ export default function Loans() {
               </div>
               {left > 0 && (
                 <form onSubmit={(e) => pay(e, l.id)} className="mt-2 flex gap-2">
-                  <input className={field} type="number" inputMode="numeric" min="1" max={left}
+                  <input className={field} type="text" inputMode="numeric" pattern="0*[1-9][0-9]*"
                     required aria-label={`Payment for ${l.person}`} placeholder="Payment amount"
                     value={payments[l.id] ?? ""}
-                    onChange={(e) => setPayments((p) => ({ ...p, [l.id]: e.target.value }))} />
+                    onChange={(e) => setPayments((p) => ({ ...p, [l.id]: e.target.value.replace(/\D/g, "") }))} />
                   <button disabled={busy} className="shrink-0 rounded-lg border border-line px-3">
                     Record
                   </button>
