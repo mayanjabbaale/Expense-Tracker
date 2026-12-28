@@ -11,13 +11,13 @@ type Expense = {
   spent_on: string;
 };
 
-const CATEGORIES = ["Food", "Transport", "Rent", "Utilities", "Airtime & data", "Other"];
+const CATEGORIES = ["Meals", "Transport", "Personal", "Bets", "Airtime & data", "Other"];
 
 const COLORS: Record<string, string> = {
-  Food: "#a94f33",
+  Meals: "#a94f33",
   Transport: "#3f6f8f",
-  Rent: "#6b5b95",
-  Utilities: "#b0832a",
+  Personal: "#6b5b95",
+  Bets: "#b0832a",
   "Airtime & data": "#4f7d5c",
   Other: "#8a8578",
 };
