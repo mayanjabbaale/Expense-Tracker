@@ -16,8 +16,8 @@ const CATEGORIES = ["Meals", "Transport", "Personal", "Bets", "Airtime & data", 
 const COLORS: Record<string, string> = {
   Food: "#a94f33",
   Transport: "#3f6f8f",
-  Rent: "#6b5b95",
-  Utilities: "#b0832a",
+  Personal: "#6b5b95",
+  Bets: "#b0832a",
   "Airtime & data": "#4f7d5c",
   Other: "#8a8578",
 };
