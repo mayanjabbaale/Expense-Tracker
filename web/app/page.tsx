@@ -14,10 +14,10 @@ type Expense = {
 const CATEGORIES = ["Meals", "Transport", "Personal", "Bets", "Airtime & data", "Other"];
 
 const COLORS: Record<string, string> = {
-  Meals: "#a94f33",
+  Food: "#a94f33",
   Transport: "#3f6f8f",
-  Personal: "#6b5b95",
-  Bets: "#b0832a",
+  Rent: "#6b5b95",
+  Utilities: "#b0832a",
   "Airtime & data": "#4f7d5c",
   Other: "#8a8578",
 };
@@ -130,13 +130,13 @@ export default function Home() {
     if (rows.length === 0) return <p className="py-3 text-muted">No expenses.</p>;
     const groups = new Map<string, Expense[]>();
     for (const x of rows) {
-      const key = `${x.spent_on}|${x.category}`;
+      const key = x.category;
       groups.set(key, [...(groups.get(key) ?? []), x]);
     }
     return (
       <ul className="divide-y divide-line">
         {[...groups].map(([key, items]) => {
-          const [date, name] = key.split("|");
+          const name = key;
           return (
             <li key={key} className="flex items-start gap-3 py-3">
               <details className="min-w-0 flex-1">
@@ -147,7 +147,7 @@ export default function Home() {
                       {name}
                     </span>
                     <span className="text-sm text-muted">
-                      {date}, {items.length} {items.length === 1 ? "entry" : "entries"}
+                      {items.length} {items.length === 1 ? "entry" : "entries"}
                     </span>
                   </span>
                   <span className="shrink-0 font-serif text-lg tabular-nums">
@@ -157,15 +157,17 @@ export default function Home() {
                 <ul className="mt-2 space-y-2 pl-4 text-sm">
                   {items.map((x) => (
                     <li key={x.id} className="flex justify-between gap-3">
-                      <span className="min-w-0 break-words">{x.note || name}</span>
+                      <span className="min-w-0 break-words">
+                        {x.note || name} <span className="text-muted">{x.spent_on}</span>
+                      </span>
                       <span className="shrink-0 tabular-nums">{money.format(x.amount)}</span>
                     </li>
                   ))}
                 </ul>
               </details>
               <button
-                onClick={() => addMore(date, name)}
-                aria-label={`Add to ${name} on ${date}`}
+                onClick={() => addMore(today(), name)}
+                aria-label={`Add ${name} expense for today`}
                 className="h-8 w-8 shrink-0 rounded-full border border-line text-lg"
               >
                 +
