@@ -155,12 +155,15 @@ export default function Home() {
                   </span>
                 </summary>
                 <ul className="mt-2 space-y-2 pl-4 text-sm">
-                  {items.map((x) => (
-                    <li key={x.id} className="flex justify-between gap-3">
-                      <span className="min-w-0 break-words">
-                        {x.note || name} <span className="text-muted">{x.spent_on}</span>
-                      </span>
-                      <span className="shrink-0 tabular-nums">{money.format(x.amount)}</span>
+                  {Object.entries(
+                    items.reduce<Record<string, number>>((acc, x) => {
+                      acc[x.spent_on] = (acc[x.spent_on] ?? 0) + x.amount;
+                      return acc;
+                    }, {}),
+                  ).map(([date, sum]) => (
+                    <li key={date} className="flex justify-between gap-3">
+                      <span>{date}</span>
+                      <span className="tabular-nums">{money.format(sum)}</span>
                     </li>
                   ))}
                 </ul>
